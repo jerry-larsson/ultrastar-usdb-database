@@ -17,7 +17,7 @@ internal sealed partial class UsdbClient
         Check(response);
         var body = await response.Content.ReadFromJsonAsync<PersonalPlaylistEnvelope>(Json, token);
         if (body?.playlists == null || !PersonalPlaylistSnapshot.Valid(body.playlists))
-            throw new InvalidDataException("Ogiltiga spellistor från Ultrastar Database.");
+            throw new InvalidDataException("Ultrastar Database returned invalid playlists.");
         return new(response.Headers.ETag?.ToString(), body.playlists);
     }
 }
@@ -30,7 +30,7 @@ internal sealed partial class UsdbClient
     public async Task<object> GlobalPlaylists(string? id, int offset, string? etag, CancellationToken token)
     {
         if (offset < 0 || (id != null && !Guid.TryParseExact(id, "N", out _)))
-            throw new ArgumentException("Ogiltig spellista eller sida.");
+            throw new ArgumentException("The playlist ID or page offset is invalid.");
         var path = "api/catalog/playlists/global" + (id == null ? $"?offset={offset}&limit=50" : "/" + id);
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         if (!string.IsNullOrEmpty(etag) && etag.Length <= 150 && EntityTagHeaderValue.TryParse(etag, out var tag)
@@ -46,13 +46,13 @@ internal sealed partial class UsdbClient
         {
             var list = await response.Content.ReadFromJsonAsync<PersonalPlaylist>(Json, token);
             if (list == null || list.id != id || !PersonalPlaylistSnapshot.Valid([list]))
-                throw new InvalidDataException("Ogiltig global spellista.");
+                throw new InvalidDataException("Ultrastar Database returned an invalid global playlist.");
             return new { state = "ok", etag = next, playlist = list };
         }
         var page = await response.Content.ReadFromJsonAsync<GlobalPlaylistPage>(Json, token);
         if (page?.playlists == null || page.playlists.Length > 50 || page.playlists.Any(list => list == null ||
             !Guid.TryParseExact(list.id, "N", out _) || string.IsNullOrWhiteSpace(list.name) || list.songCount < 0))
-            throw new InvalidDataException("Ogiltig lista över globala spellistor.");
+            throw new InvalidDataException("Ultrastar Database returned an invalid list of global playlists.");
         return new { state = "ok", etag = next, page.playlists, page.hasMore };
     }
 }

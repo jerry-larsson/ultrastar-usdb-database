@@ -44,7 +44,7 @@ public sealed class UsdbClientTests
     {
         using var client = new UsdbClient("fixture", new Responses(_ => new(HttpStatusCode.Unauthorized)));
         var error = await Assert.ThrowsAsync<UsdbAuthenticationException>(() => client.DownloadTextAsync("12", default));
-        Assert.Contains("Låtkonton", error.Message);
+        Assert.Contains("Plugins and sources", error.Message);
         Assert.DoesNotContain("fixture", error.Message);
     }
 }

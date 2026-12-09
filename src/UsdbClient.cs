@@ -27,7 +27,7 @@ internal sealed partial class UsdbClient : IDatabaseSource, ISyncPackageClient
         if (!string.IsNullOrWhiteSpace(key))
         {
             if (key.Length > 512 || key.Trim().Any(c => c < 33 || c > 126))
-                throw new UsdbAuthenticationException("API-nyckeln innehåller ogiltiga tecken.");
+                throw new UsdbAuthenticationException("The API key contains invalid characters.");
             http.DefaultRequestHeaders.Add("X-Api-Key", key.Trim());
         }
     }
@@ -35,7 +35,7 @@ internal sealed partial class UsdbClient : IDatabaseSource, ISyncPackageClient
     private static void Check(HttpResponseMessage response)
     {
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new UsdbAuthenticationException("Ultrastar Database avvisade API-nyckeln. Byt nyckel under Låtkonton.");
+            throw new UsdbAuthenticationException("Ultrastar Database rejected the API key. Replace it in Settings → Plugins and sources.");
         response.EnsureSuccessStatusCode();
     }
 
@@ -49,7 +49,7 @@ internal sealed partial class UsdbClient : IDatabaseSource, ISyncPackageClient
         if (page?.Songs == null || string.IsNullOrEmpty(page.Revision) || page.TotalCount < 0 ||
             page.Songs.Length != Math.Min(p.Limit, Math.Max(0, page.TotalCount - p.Start)) ||
             page.Songs.Any(s => string.IsNullOrWhiteSpace(s?.Id)) || (p.Revision != null && page.Revision != p.Revision))
-            throw new InvalidDataException("Ultrastar Database skickade en ogiltig katalogsida.");
+            throw new InvalidDataException("Ultrastar Database returned an invalid catalog page.");
         return page;
     }
 
@@ -61,13 +61,13 @@ internal sealed partial class UsdbClient : IDatabaseSource, ISyncPackageClient
         using var json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(token));
         var root = json.RootElement;
         if (root.TryGetProperty("errors", out _))
-            throw new HttpRequestException("Ultrastar Database kunde inte läsa notfilen.", null, HttpStatusCode.BadGateway);
+            throw new HttpRequestException("Ultrastar Database could not read the chart.", null, HttpStatusCode.BadGateway);
         if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
             data.TryGetProperty("song", out var song) && song.ValueKind == JsonValueKind.Object &&
             song.TryGetProperty("document", out var doc) && doc.ValueKind == JsonValueKind.Object &&
             doc.TryGetProperty("rawText", out var text) && text.ValueKind == JsonValueKind.String)
             return text.GetString()!;
-        throw new FileNotFoundException("Notfilen finns ännu inte i Ultrastar Database.");
+        throw new FileNotFoundException("This chart is not available in Ultrastar Database yet.");
     }
 
     internal async Task<Edition[]> Editions(CancellationToken token)
@@ -75,7 +75,7 @@ internal sealed partial class UsdbClient : IDatabaseSource, ISyncPackageClient
         using var response = await http.GetAsync("api/catalog/editions", token);
         Check(response);
         return await response.Content.ReadFromJsonAsync<Edition[]>(Json, token)
-            ?? throw new InvalidDataException("Ultrastar Database skickade en ogiltig spellista.");
+            ?? throw new InvalidDataException("Ultrastar Database returned an invalid playlist.");
     }
 
     public async Task<UsdbSample> Sample(int id, CancellationToken token)

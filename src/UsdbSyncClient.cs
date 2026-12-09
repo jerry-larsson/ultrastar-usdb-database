@@ -17,7 +17,7 @@ internal sealed partial class UsdbClient
         if (response.StatusCode == HttpStatusCode.NotModified && version != null) return null;
         Check(response);
         return await response.Content.ReadFromJsonAsync<CatalogPackage>(Json, token)
-            ?? throw new InvalidDataException("Det hämtade synkpaketet saknas.");
+            ?? throw new InvalidDataException("The sync package is missing from the response.");
     }
 
     private sealed record ChartResponse(ChartBody[] Songs);
@@ -31,6 +31,6 @@ internal sealed partial class UsdbClient
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
         Check(response);
         return (await response.Content.ReadFromJsonAsync<ChartResponse>(Json, token))?.Songs
-            ?? throw new InvalidDataException("Ogiltigt svar för notfiler.");
+            ?? throw new InvalidDataException("Ultrastar Database returned an invalid chart response.");
     }
 }
