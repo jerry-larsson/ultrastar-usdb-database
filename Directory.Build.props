@@ -1,0 +1,11 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="Adistar.Catalog">
+      <HintPath>$(AdistarRuntime)/Adistar.Catalog.dll</HintPath>
+      <Private Condition="'$(MSBuildProjectName)' != 'Adistar.Source.Tests'">false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="CheckHostContract" BeforeTargets="ResolveReferences" Condition="!Exists('$(AdistarRuntime)/Adistar.Catalog.dll')">
+    <Error Text="Set AdistarRuntime to the data_Adistar_windows_x86_64 directory from a plugin-compatible Windows release." />
+  </Target>
+</Project>
